@@ -1,0 +1,7 @@
+.DS_Store
+build*/
+dist/
+JUCE/
+ThirdParty/
+Source_backup_*/
+Baseline_good_lows/
