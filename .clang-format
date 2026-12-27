@@ -1,0 +1,15 @@
+BasedOnStyle: LLVM
+IndentWidth: 4
+AccessModifierOffset: -4
+ColumnLimit: 130
+BreakBeforeBraces: Allman
+SpaceBeforeParens: NonEmptyParentheses
+SpaceAfterLogicalNot: true
+PointerAlignment: Left
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortBlocksOnASingleLine: Always
+AllowShortLambdasOnASingleLine: All
+SeparateDefinitionBlocks: Always
+SortIncludes: Never
+MaxEmptyLinesToKeep: 1
+FixNamespaceComments: false

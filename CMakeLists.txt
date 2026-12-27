@@ -48,3 +48,11 @@ target_link_libraries(
 juce_generate_juce_header(
     JemHarmoniser
 )
+
+enable_testing()
+juce_add_console_app(HarmoniserTests)
+target_sources(HarmoniserTests PRIVATE Tests/Tests.cpp Source/Audio/PitchController.cpp Source/Audio/PitchDetector.cpp Source/Audio/JemVocalEngine.cpp)
+target_compile_features(HarmoniserTests PRIVATE cxx_std_17)
+target_link_libraries(HarmoniserTests PRIVATE juce::juce_audio_basics)
+juce_generate_juce_header(HarmoniserTests)
+add_test(NAME HarmoniserTests COMMAND HarmoniserTests)
