@@ -340,6 +340,19 @@ void PitchDetector::analyse()
         }
         selectedPeriod = bestPeriod;
     }
+
+    // OCTAVE CHECK
+    if (selectedPeriod > 0 && cumulativeDifference[(size_t)selectedPeriod] > 0.03f
+        && selectedPeriod * 2 + 3 <= maximumPeriodSamples)
+    {
+        const int centre = selectedPeriod * 2;
+        for (int tau = computedUpTo + 1; tau <= centre + 3; ++tau)
+            computeLag (tau);
+        const auto first = cumulativeDifference.begin() + centre - 3;
+        const int doubled = (int)(std::min_element (first, first + 7) - cumulativeDifference.begin());
+        if (cumulativeDifference[(size_t)doubled] < 0.5f * cumulativeDifference[(size_t)selectedPeriod])
+            selectedPeriod = doubled;
+    }
     if (selectedPeriod <= 0)
     {
         publishControlledResult (0.0f, 0.0f, false);
