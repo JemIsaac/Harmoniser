@@ -2,6 +2,7 @@
 #include "Audio/PitchDetector.h"
 #include "Audio/JemVocalEngine.h"
 #include "Audio/HarmonyFreeze.h"
+#include "UpdateCheck.h"
 #include <array>
 #include <atomic>
 #include <set>
@@ -753,7 +754,7 @@ private:
 class MainWindow : public juce::DocumentWindow
 {
 public:
-    MainWindow() : DocumentWindow ("Jem Harmoniser", juce::Colours::black, DocumentWindow::allButtons)
+    MainWindow() : DocumentWindow ("Harmoniser", juce::Colours::black, DocumentWindow::allButtons)
     {
         setUsingNativeTitleBar (true);
         setContentOwned (new MainComponent(), true);
@@ -766,18 +767,27 @@ public:
 };
 
 // APPLICATION
-class JemHarmoniserApplication : public juce::JUCEApplication
+class HarmoniserApplication : public juce::JUCEApplication
 {
 public:
-    const juce::String getApplicationName() override { return "Jem Harmoniser"; }
+    const juce::String getApplicationName() override { return "Harmoniser"; }
 
-    const juce::String getApplicationVersion() override { return "0.50.0"; }
+    const juce::String getApplicationVersion() override { return ProjectInfo::versionString; }
 
-    void initialise (const juce::String&) override { mainWindow = std::make_unique<MainWindow>(); }
+    void initialise (const juce::String&) override
+    {
+        mainWindow = std::make_unique<MainWindow>();
+        updateCheck = std::make_unique<UpdateCheck>();
+    }
 
-    void shutdown() override { mainWindow.reset(); }
+    void shutdown() override
+    {
+        updateCheck.reset();
+        mainWindow.reset();
+    }
 
 private:
     std::unique_ptr<MainWindow> mainWindow;
+    std::unique_ptr<UpdateCheck> updateCheck;
 };
-START_JUCE_APPLICATION (JemHarmoniserApplication)
+START_JUCE_APPLICATION (HarmoniserApplication)

@@ -1,17 +1,17 @@
 #!/bin/bash
-# Builds an optimised Jem Harmoniser and packages it as a drag-to-install .dmg
+# Builds an optimised Harmoniser and packages it as a drag-to-install .dmg
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-NAME="Jem Harmoniser"
-VERSION=$(sed -n 's/^project(JemHarmoniser VERSION \([0-9.]*\)).*/\1/p' CMakeLists.txt)
+NAME="Harmoniser"
+VERSION=$(sed -n 's/^project(Harmoniser VERSION \([0-9.]*\)).*/\1/p' CMakeLists.txt)
 
 # Build
 cmake -B build-release -DCMAKE_BUILD_TYPE=Release
 cmake --build build-release --config Release -j
 
-APP="build-release/JemHarmoniser_artefacts/Release/$NAME.app"
-[ -d "$APP" ] || APP="build-release/JemHarmoniser_artefacts/$NAME.app"
+APP="build-release/Harmoniser_artefacts/Release/$NAME.app"
+[ -d "$APP" ] || APP="build-release/Harmoniser_artefacts/$NAME.app"
 xattr -cr "$APP"
 codesign --force --deep --sign - "$APP"
 
@@ -23,7 +23,7 @@ ln -s /Applications "$STAGE/Applications"
 # Disk image with a tidy window layout
 mkdir -p dist
 TMP_DMG="$STAGE.rw.dmg"
-DMG="dist/$NAME $VERSION.dmg"
+DMG="dist/$NAME.dmg"
 rm -f "$DMG"
 hdiutil create -volname "$NAME" -srcfolder "$STAGE" -ov -format UDRW "$TMP_DMG" >/dev/null
 MOUNT=$(hdiutil attach -readwrite -noverify -noautoopen "$TMP_DMG" | awk -F'\t' '/\/Volumes\//{print $NF}')
@@ -53,5 +53,5 @@ hdiutil detach "$MOUNT" >/dev/null
 hdiutil convert "$TMP_DMG" -format UDZO -imagekey zlib-level=9 -o "$DMG" >/dev/null
 rm -rf "$STAGE" "$TMP_DMG"
 
-echo "Installer ready: $DMG"
+echo "Installer ready: $DMG ($VERSION)"
 open -R "$DMG"
