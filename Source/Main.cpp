@@ -186,21 +186,13 @@ public:
         loadSavedSettings();
 
         // AUDIO
-        setAudioChannels (2, 2, nullptr);
+        setAudioChannels (2, 2, savedAudioState.get());
         deviceManager.addChangeListener (this);
         enforceFixedAudioConfiguration();
 
         // MIDI
-        const auto midiDevices = juce::MidiInput::getAvailableDevices();
-        for (const auto& device : midiDevices)
-        {
-            auto input = juce::MidiInput::openDevice (device.identifier, this);
-            if (input != nullptr)
-            {
-                input->start();
-                midiInputs.add (input.release());
-            }
-        }
+        refreshMidiInputs();
+        midiConnection = juce::MidiDeviceListConnection::make ([this] { refreshMidiInputs(); });
 
         // I/O
         audioSettingsButton.setButtonText ("I/O");
@@ -242,6 +234,8 @@ public:
 
     ~MainComponent() override
     {
+        midiConnection.reset();
+        midiInputs.clear();
         removeKeyListener (keyboardWindow->getKeys());
         keyboardWindow.reset();
         stopTimer();
@@ -286,6 +280,12 @@ public:
         const int numChannels = buffer->getNumChannels();
         if (numChannels < 1)
         {
+            return;
+        }
+        const juce::ScopedNoDenormals noDenormals;
+        if (numSamples > (int)harmonyBuffer.size())
+        {
+            bufferToFill.clearActiveBufferRegion();
             return;
         }
         const float* input = buffer->getReadPointer (0, startSample);
@@ -412,6 +412,37 @@ public:
                 sustainedNotes.clear();
             }
             updateHarmonyTargets();
+        }
+    }
+
+    // MIDI DEVICES
+    void refreshMidiInputs()
+    {
+        const auto devices = juce::MidiInput::getAvailableDevices();
+        const auto listed = [&] (const juce::String& id)
+        { return std::any_of (devices.begin(), devices.end(), [&] (const auto& d) { return d.identifier == id; }); };
+        for (int i = midiInputs.size(); --i >= 0;)
+        {
+            if (! listed (midiInputs[i]->getIdentifier()))
+            {
+                midiInputs.remove (i);
+                const juce::ScopedLock lock (midiLock);
+                heldNotes.clear();
+                sustainedNotes.clear();
+                sustainActive = false;
+                updateHarmonyTargets();
+            }
+        }
+        for (const auto& device : devices)
+        {
+            if (std::any_of (midiInputs.begin(), midiInputs.end(),
+                             [&] (const auto* m) { return m->getIdentifier() == device.identifier; }))
+                continue;
+            if (auto input = juce::MidiInput::openDevice (device.identifier, this))
+            {
+                input->start();
+                midiInputs.add (input.release());
+            }
         }
     }
 
@@ -605,6 +636,7 @@ private:
         juce::PropertiesFile settings (createSettingsOptions());
         savedDryLevel = settings.getDoubleValue ("dryLevelDb", 0.0);
         savedHarmonyLevel = settings.getDoubleValue ("harmonyLevelDb", -9.0);
+        savedAudioState = settings.getXmlValue ("audioDevice");
     }
 
     void saveDefaults()
@@ -612,6 +644,8 @@ private:
         juce::PropertiesFile settings (createSettingsOptions());
         settings.setValue ("dryLevelDb", dryLevelSlider.getValue());
         settings.setValue ("harmonyLevelDb", harmonyLevelSlider.getValue());
+        if (const auto state = deviceManager.createStateXml())
+            settings.setValue ("audioDevice", state.get());
         settings.saveIfNeeded();
         saveMessageCounter = 60;
     }
@@ -682,10 +716,11 @@ private:
 
     // MIDI
     juce::OwnedArray<juce::MidiInput> midiInputs;
+    juce::MidiDeviceListConnection midiConnection;
     juce::CriticalSection midiLock;
     std::set<int> heldNotes;
     std::set<int> sustainedNotes;
-    bool sustainActive = false;
+    std::atomic<bool> sustainActive{false};
     int lastMidiNote = -1;
     std::array<std::atomic<int>, maximumHarmonyVoices> harmonyVoiceTargets;
     std::atomic<int> harmonyTargetMidi{-1};
@@ -707,6 +742,7 @@ private:
     int pitchInvalidCounter = 0;
 
     // SETTINGS
+    std::unique_ptr<juce::XmlElement> savedAudioState;
     double savedDryLevel = 0.0;
     double savedHarmonyLevel = -9.0;
     int saveMessageCounter = 0;
