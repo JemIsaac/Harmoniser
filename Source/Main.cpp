@@ -1,6 +1,6 @@
 #include <JuceHeader.h>
 #include "Audio/PitchDetector.h"
-#include "Audio/JemVocalEngine.h"
+#include "Audio/VocalEngine.h"
 #include "Audio/HarmonyFreeze.h"
 #include "UpdateCheck.h"
 #include <array>
@@ -260,7 +260,7 @@ public:
         dryScratch.assign (harmonyBufferSize, 0.0f);
         voiceScale.reset (sampleRate, 0.08);
         voiceScale.setCurrentAndTargetValue (1.0f);
-        jemVocalEngine.prepare (sampleRate, samplesPerBlockExpected);
+        vocalEngine.prepare (sampleRate, samplesPerBlockExpected);
         harmonyFreeze.prepare (sampleRate, samplesPerBlockExpected);
         smoothedDryGain.reset (sampleRate, 0.015);
         smoothedDryGain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (dryLevelDb.load()));
@@ -299,12 +299,12 @@ public:
         pitchDetector.pushSamples (input, numSamples);
         const auto pitch = pitchDetector.getLatestResult();
 
-        // JEM VOICE ENGINE
+        // VOICE ENGINE
         const int targetMidi = harmonyTargetMidi.load();
-        jemVocalEngine.setDetectedPitch (pitch.frequency, pitch.confidence, pitch.valid);
+        vocalEngine.setDetectedPitch (pitch.frequency, pitch.confidence, pitch.valid);
         const int firstTarget = harmonyVoiceTargets[0].load();
-        jemVocalEngine.setTargetMidi (firstTarget);
-        jemVocalEngine.setEnabled (firstTarget >= 0);
+        vocalEngine.setTargetMidi (firstTarget);
+        vocalEngine.setEnabled (firstTarget >= 0);
         int activeVoices = firstTarget >= 0 ? 1 : 0;
         for (size_t v = 0; v < extraVoices.size(); ++v)
         {
@@ -316,7 +316,7 @@ public:
         }
         if (numSamples <= (int)harmonyBuffer.size() && numSamples <= (int)alignedDryBuffer.size())
         {
-            jemVocalEngine.processBlock (input, harmonyBuffer.data(), alignedDryBuffer.data(), numSamples);
+            vocalEngine.processBlock (input, harmonyBuffer.data(), alignedDryBuffer.data(), numSamples);
             for (auto& v : extraVoices)
             {
                 v.processBlock (input, voiceScratch.data(), dryScratch.data(), numSamples);
@@ -359,7 +359,7 @@ public:
     void releaseResources() override
     {
         pitchDetector.reset();
-        jemVocalEngine.reset();
+        vocalEngine.reset();
         for (auto& v : extraVoices)
             v.reset();
         harmonyFreeze.reset();
@@ -551,7 +551,7 @@ public:
         statusText += "     OUT  ";
         statusText += currentTarget >= 0 ? getNoteName (currentTarget) : juce::String ("--");
         statusText += "     LAT  ";
-        statusText += juce::String (jemVocalEngine.getLatencyMilliseconds(), 0) + " ms";
+        statusText += juce::String (vocalEngine.getLatencyMilliseconds(), 0) + " ms";
         g.setColour (juce::Colours::white);
         g.setFont (16.0f);
         g.drawText (statusText, statusBounds, juce::Justification::centredLeft);
@@ -626,7 +626,7 @@ private:
     juce::PropertiesFile::Options createSettingsOptions()
     {
         juce::PropertiesFile::Options options;
-        options.applicationName = "JemHarmoniser";
+        options.applicationName = "Harmoniser";
         options.filenameSuffix = "settings";
         options.osxLibrarySubFolder = "Application Support";
         return options;
@@ -696,8 +696,8 @@ private:
     // DSP
     PitchDetector pitchDetector;
     static constexpr int maximumHarmonyVoices = 4;
-    JemVocalEngine jemVocalEngine;
-    std::array<JemVocalEngine, maximumHarmonyVoices - 1> extraVoices;
+    VocalEngine vocalEngine;
+    std::array<VocalEngine, maximumHarmonyVoices - 1> extraVoices;
     std::vector<float> voiceScratch, dryScratch;
     juce::SmoothedValue<float> voiceScale;
     HarmonyFreeze harmonyFreeze;

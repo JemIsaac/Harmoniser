@@ -3,10 +3,10 @@
 #include <cstdint>
 #include <vector>
 
-class JemVocalEngine
+class VocalEngine
 {
 public:
-    JemVocalEngine() = default;
+    VocalEngine() = default;
     void prepare (double sampleRate, int maximumBlockSize);
     void reset();
     void setTargetMidi (int midiNote);

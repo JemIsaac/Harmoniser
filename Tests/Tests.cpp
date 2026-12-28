@@ -1,5 +1,5 @@
 #include "../Source/Audio/PitchDetector.h"
-#include "../Source/Audio/JemVocalEngine.h"
+#include "../Source/Audio/VocalEngine.h"
 #include "../Source/Audio/HarmonyFreeze.h"
 #include "../Source/UpdateCheck.h"
 
@@ -91,7 +91,7 @@ static double midiHz (int m) { return 440.0 * std::pow (2.0, (m - 69) / 12.0); }
 
 struct Rig
 {
-    std::array<JemVocalEngine, 4> voices;
+    std::array<VocalEngine, 4> voices;
     std::array<V, 2> scratch;
     Rig (double sr, int block)
     {

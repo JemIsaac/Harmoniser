@@ -42,7 +42,7 @@ inline float squaredDifferenceSum (const float* x, int length, int lag) noexcept
 }
 
 // CONSTRUCTOR
-PitchDetector::PitchDetector() : juce::Thread ("Jem YIN Pitch Detector") {}
+PitchDetector::PitchDetector() : juce::Thread ("YIN Pitch Detector") {}
 
 // DESTRUCTOR
 PitchDetector::~PitchDetector()

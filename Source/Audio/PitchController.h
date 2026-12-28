@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-// JEM HARMONISER - PITCH CONTROLLER
+// PITCH CONTROLLER
 class PitchController
 {
 public:

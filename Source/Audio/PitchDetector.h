@@ -5,7 +5,7 @@
 #include <atomic>
 #include <algorithm>
 
-// JEM HARMONISER - YIN PITCH DETECTOR
+// YIN PITCH DETECTOR
 
 // AUDIO THREAD
 

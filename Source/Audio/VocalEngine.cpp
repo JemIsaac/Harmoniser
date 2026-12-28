@@ -1,4 +1,4 @@
-#include "JemVocalEngine.h"
+#include "VocalEngine.h"
 #include <algorithm>
 #include <cmath>
 
@@ -7,7 +7,7 @@ namespace
 constexpr float pi = 3.14159265358979323846f;
 }
 
-void JemVocalEngine::prepare (double sampleRate, int maximumBlockSize)
+void VocalEngine::prepare (double sampleRate, int maximumBlockSize)
 {
     currentSampleRate = sampleRate > 1.0 ? sampleRate : 48000.0;
     maximumExpectedBlockSize = std::max (maximumBlockSize, 64);
@@ -77,7 +77,7 @@ void JemVocalEngine::prepare (double sampleRate, int maximumBlockSize)
     reset();
 }
 
-void JemVocalEngine::reset()
+void VocalEngine::reset()
 {
     inputHighPass.clear();
     wetHoldLeft = 0;
@@ -137,24 +137,24 @@ void JemVocalEngine::reset()
     nextTargetSourceSample = -1.0;
 }
 
-void JemVocalEngine::setTargetMidi (int midiNote)
+void VocalEngine::setTargetMidi (int midiNote)
 {
     targetMidi = midiNote;
 }
 
-void JemVocalEngine::setDetectedPitch (float frequencyHz, float confidence, bool valid)
+void VocalEngine::setDetectedPitch (float frequencyHz, float confidence, bool valid)
 {
     detectedFrequency = frequencyHz;
     detectedConfidence = confidence;
     detectedPitchValid = valid && std::isfinite (frequencyHz) && frequencyHz >= 45.0f && frequencyHz <= 1100.0f;
 }
 
-void JemVocalEngine::setEnabled (bool shouldBeEnabled)
+void VocalEngine::setEnabled (bool shouldBeEnabled)
 {
     enabled = shouldBeEnabled;
 }
 
-void JemVocalEngine::processBlock (const float* input, float* harmonyOutput, float* alignedDryOutput, int numSamples)
+void VocalEngine::processBlock (const float* input, float* harmonyOutput, float* alignedDryOutput, int numSamples)
 {
     if (input == nullptr || harmonyOutput == nullptr || alignedDryOutput == nullptr || numSamples <= 0 || ringSize <= 0)
     {
@@ -317,12 +317,12 @@ void JemVocalEngine::processBlock (const float* input, float* harmonyOutput, flo
     }
 }
 
-int JemVocalEngine::getLatencySamples() const
+int VocalEngine::getLatencySamples() const
 {
     return latencySamples;
 }
 
-double JemVocalEngine::getLatencyMilliseconds() const
+double VocalEngine::getLatencyMilliseconds() const
 {
     if (currentSampleRate <= 1.0)
     {
@@ -331,7 +331,7 @@ double JemVocalEngine::getLatencyMilliseconds() const
     return (double)latencySamples / currentSampleRate * 1000.0;
 }
 
-int JemVocalEngine::wrapIndex (std::int64_t absoluteSample) const
+int VocalEngine::wrapIndex (std::int64_t absoluteSample) const
 {
     if (ringSize <= 0)
     {
@@ -340,7 +340,7 @@ int JemVocalEngine::wrapIndex (std::int64_t absoluteSample) const
     return (int)((std::uint64_t)absoluteSample & (std::uint64_t)(ringSize - 1));
 }
 
-float JemVocalEngine::readInput (std::int64_t absoluteSample) const
+float VocalEngine::readInput (std::int64_t absoluteSample) const
 {
     if (absoluteSample < 0 || ringSize <= 0)
     {
@@ -349,7 +349,7 @@ float JemVocalEngine::readInput (std::int64_t absoluteSample) const
     return inputRing[(size_t)wrapIndex (absoluteSample)];
 }
 
-void JemVocalEngine::clearPendingSynthesis (int numberOfSamples)
+void VocalEngine::clearPendingSynthesis (int numberOfSamples)
 {
     if (ringSize <= 0 || numberOfSamples <= 0)
     {
@@ -364,7 +364,7 @@ void JemVocalEngine::clearPendingSynthesis (int numberOfSamples)
     }
 }
 
-void JemVocalEngine::restartEpochTracking (float newPeriod, bool clearPendingAudio)
+void VocalEngine::restartEpochTracking (float newPeriod, bool clearPendingAudio)
 {
     sourcePeriod = std::max (newPeriod, 4.0f);
     haveSourcePeriod = true;
@@ -378,7 +378,7 @@ void JemVocalEngine::restartEpochTracking (float newPeriod, bool clearPendingAud
     (void)clearPendingAudio;
 }
 
-void JemVocalEngine::updateSourcePeriod()
+void VocalEngine::updateSourcePeriod()
 {
     if (! detectedPitchValid || detectedConfidence < 0.45f)
     {
@@ -407,7 +407,7 @@ void JemVocalEngine::updateSourcePeriod()
     lastGuideFrequency += (detectedFrequency - lastGuideFrequency) * 0.35f;
 }
 
-void JemVocalEngine::updateLocalPeriodicity()
+void VocalEngine::updateLocalPeriodicity()
 {
     if (ringSize <= 0 || absoluteWriteSample < 2048)
     {
@@ -467,7 +467,7 @@ void JemVocalEngine::updateLocalPeriodicity()
     periodicitySmoothed += (score - periodicitySmoothed) * smoothing;
 }
 
-void JemVocalEngine::analyseAvailableEpochs()
+void VocalEngine::analyseAvailableEpochs()
 {
     if (! detectedPitchValid || ! haveSourcePeriod || detectedConfidence < 0.45f || ! inputVoiceQualified)
     {
@@ -522,7 +522,7 @@ void JemVocalEngine::analyseAvailableEpochs()
     }
 }
 
-std::int64_t JemVocalEngine::findClosureEpoch (std::int64_t predictedSample, int searchRadius)
+std::int64_t VocalEngine::findClosureEpoch (std::int64_t predictedSample, int searchRadius)
 {
     const std::int64_t oldestAvailable = std::max<std::int64_t> (2, absoluteWriteSample - ringSize + 4);
     const std::int64_t newestAvailable = absoluteWriteSample - 2;
@@ -570,26 +570,26 @@ std::int64_t JemVocalEngine::findClosureEpoch (std::int64_t predictedSample, int
     return bestSample;
 }
 
-void JemVocalEngine::pushEpoch (std::int64_t sample, float period)
+void VocalEngine::pushEpoch (std::int64_t sample, float period)
 {
     epochs[(size_t)epochWritePosition] = {sample, period};
     epochWritePosition = (epochWritePosition + 1) % epochCapacity;
     epochCount = std::min (epochCount + 1, epochCapacity);
 }
 
-int JemVocalEngine::getEpochCount() const
+int VocalEngine::getEpochCount() const
 {
     return epochCount;
 }
 
-const JemVocalEngine::Epoch& JemVocalEngine::getEpochChronological (int index) const
+const VocalEngine::Epoch& VocalEngine::getEpochChronological (int index) const
 {
     const int first = (epochWritePosition - epochCount + epochCapacity) % epochCapacity;
     const int wrapped = (first + index) % epochCapacity;
     return epochs[(size_t)wrapped];
 }
 
-bool JemVocalEngine::findEpochBracket (double sourceTime, int& leftIndex, int& rightIndex, float& fraction) const
+bool VocalEngine::findEpochBracket (double sourceTime, int& leftIndex, int& rightIndex, float& fraction) const
 {
     if (epochCount < 2)
     {
@@ -611,7 +611,7 @@ bool JemVocalEngine::findEpochBracket (double sourceTime, int& leftIndex, int& r
     return false;
 }
 
-void JemVocalEngine::scheduleTargetEpochs()
+void VocalEngine::scheduleTargetEpochs()
 {
     if (holdLeft > 0)
         --holdLeft;
@@ -666,7 +666,7 @@ void JemVocalEngine::scheduleTargetEpochs()
     scheduleHoldGrains();
 }
 
-float JemVocalEngine::processLowModel (float modulator, float frequency)
+float VocalEngine::processLowModel (float modulator, float frequency)
 {
     constexpr double twoPi = 6.283185307179586;
     carrierPhase += frequency / (float)currentSampleRate;
@@ -698,7 +698,7 @@ float JemVocalEngine::processLowModel (float modulator, float frequency)
     return lowSoften;
 }
 
-float JemVocalEngine::processHighModel (float modulator, float frequency)
+float VocalEngine::processHighModel (float modulator, float frequency)
 {
     for (int b = 0; b < highBands; ++b)
     {
@@ -733,7 +733,7 @@ float JemVocalEngine::processHighModel (float modulator, float frequency)
     return out;
 }
 
-void JemVocalEngine::scheduleHoldGrains()
+void VocalEngine::scheduleHoldGrains()
 {
     const double limit = (double)(absoluteWriteSample - latencySamples / 2);
     if (holdLeft <= 0 || holdEpoch.sample < 0 || vocalPhraseGate < 0.06f)
@@ -751,7 +751,7 @@ void JemVocalEngine::scheduleHoldGrains()
     }
 }
 
-void JemVocalEngine::addMorphGrain (const Epoch& leftEpoch, const Epoch& rightEpoch, float fraction, std::int64_t outputCentre,
+void VocalEngine::addMorphGrain (const Epoch& leftEpoch, const Epoch& rightEpoch, float fraction, std::int64_t outputCentre,
                                     float targetPeriod)
 {
     const float clamped = std::clamp (fraction, 0.0f, 1.0f);
@@ -764,7 +764,7 @@ void JemVocalEngine::addMorphGrain (const Epoch& leftEpoch, const Epoch& rightEp
     }
 }
 
-void JemVocalEngine::addEpochGrain (const Epoch& epoch, float gain, std::int64_t outputCentre, float targetPeriod)
+void VocalEngine::addEpochGrain (const Epoch& epoch, float gain, std::int64_t outputCentre, float targetPeriod)
 {
     if (gain <= 0.0001f)
     {
@@ -810,7 +810,7 @@ void JemVocalEngine::addEpochGrain (const Epoch& epoch, float gain, std::int64_t
     }
 }
 
-float JemVocalEngine::getEpochPeriodBefore (std::int64_t epochSample) const
+float VocalEngine::getEpochPeriodBefore (std::int64_t epochSample) const
 {
     for (int i = 1; i < epochCount; ++i)
     {
@@ -826,7 +826,7 @@ float JemVocalEngine::getEpochPeriodBefore (std::int64_t epochSample) const
     return std::max (sourcePeriod, 4.0f);
 }
 
-float JemVocalEngine::getEpochPeriodAfter (std::int64_t epochSample) const
+float VocalEngine::getEpochPeriodAfter (std::int64_t epochSample) const
 {
     for (int i = 0; i < epochCount - 1; ++i)
     {
@@ -842,7 +842,7 @@ float JemVocalEngine::getEpochPeriodAfter (std::int64_t epochSample) const
     return std::max (sourcePeriod, 4.0f);
 }
 
-float JemVocalEngine::midiToFrequency (int midiNote)
+float VocalEngine::midiToFrequency (int midiNote)
 {
     if (midiNote < 0 || midiNote > 127)
     {
@@ -851,7 +851,7 @@ float JemVocalEngine::midiToFrequency (int midiNote)
     return 440.0f * std::pow (2.0f, ((float)midiNote - 69.0f) / 12.0f);
 }
 
-float JemVocalEngine::smoothStep (float value)
+float VocalEngine::smoothStep (float value)
 {
     const float x = std::clamp (value, 0.0f, 1.0f);
     return x * x * (3.0f - 2.0f * x);
